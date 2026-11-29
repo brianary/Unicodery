@@ -10,19 +10,21 @@ BeforeAll {
 }
 Describe 'Test-UnicodeIsLetter' -Tag Test-UnicodeIsLetter,Test,UnicodeIsLetter,IsLetter {
 	Context 'True if the character matches the regular expression \p{L}.' {
-		It "Returns false for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0..0xFF) |Where-Object {$_ -match '\P{L}'} |ForEach-Object {@{ InputCharacter = $_ }}
+		It "Returns '<Result>' for codepoint '<Codepoint>'" -TestCases @(
+			0..0x1FF |ForEach-Object {@{ Codepoint = $_; Result = ([text.rune]$_) -match '\p{L}' }}
 		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsLetter $InputCharacter |Should -BeFalse -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsLetter |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0..0xFF) |Where-Object {$_ -match '\p{L}'} |ForEach-Object {@{ InputCharacter = $_ }}
-		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsLetter $InputCharacter |Should -BeTrue -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsLetter |Should -BeTrue -Because 'pipline should work'
+			Param([int]$Codepoint,[bool]$Result)
+			Test-UnicodeIsLetter -Codepoint $Codepoint |Should -BeExactly $Result -Because 'int parameter should work'
+			$Codepoint |Test-UnicodeIsLetter |Should -BeExactly $Result -Because 'int pipeline should work'
+			[text.rune] $rune = $Codepoint
+			Test-UnicodeIsLetter -InputRune $rune |Should -BeExactly $Result -Because 'rune parameter should work'
+			$rune |Test-UnicodeIsLetter |Should -BeExactly $Result -Because 'rune pipeline should work'
+			if($Codepoint -le [char]::MaxValue)
+			{
+				[char] $char = $Codepoint
+				Test-UnicodeIsLetter -InputCharacter $char |Should -BeExactly $Result -Because 'char parameter should work'
+				$char |Test-UnicodeIsLetter |Should -BeExactly $Result -Because 'char pipeline should work'
+			}
 		}
 	}
 	Context 'True if the entire string matches the regular expression \p{L}.' {
@@ -41,22 +43,6 @@ Describe 'Test-UnicodeIsLetter' -Tag Test-UnicodeIsLetter,Test,UnicodeIsLetter,I
 			Param([string]$InputString)
 			Test-UnicodeIsLetter -InputString $InputString |Should -BeTrue -Because 'parameter should work'
 			$InputString |Test-UnicodeIsLetter |Should -BeTrue -Because 'pipline should work'
-		}
-	}
-	Context 'True if the rune matches the regular expression \p{L}.' {
-		It "Returns false for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0..0xFFF) |Where-Object {$_ -match '\P{L}'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsLetter -InputRune $InputRune |Should -BeFalse -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsLetter |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0..0xFFF) |Where-Object {$_ -match '\p{L}'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsLetter -InputRune $InputRune |Should -BeTrue -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsLetter |Should -BeTrue -Because 'pipline should work'
 		}
 	}
 }

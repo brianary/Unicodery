@@ -3,7 +3,10 @@
 True if the input is valid in a filename.
 
 .INPUTS
-System.String or System.Character to check whether the input is valid for a filename.
+System.Int32 containing a Unicode codepoint value,
+System.String of Unicode characters,
+System.Char containing a Unicode Basic Multilingual Plane character, or
+System.Text.Rune containing a Unicode character.
 
 .OUTPUTS
 System.Boolean indicating the input is valid for a filename.
@@ -29,11 +32,13 @@ True
 #>
 
 [CmdletBinding()][OutputType([bool])] Param(
-# A string to check for all characters' validity for filenames.
+# The numeric value of a Unicode character.
+[Parameter(ParameterSetName='Codepoint',Position=0,Mandatory=$true,ValueFromPipeline=$true)][int] $Codepoint,
+# A string of Unicode characters.
 [Parameter(ParameterSetName='String',Position=0,Mandatory=$true,ValueFromPipeline=$true)][string] $InputString,
-# A character to check as valid for filename use.
+# A Unicode character (within the Basic Multilingual Plane).
 [Parameter(ParameterSetName='Character',Position=0,Mandatory=$true,ValueFromPipeline=$true)][char] $InputCharacter,
-# A rune to check as valid for filename use.
+# A rune containing a Unicode character.
 [Parameter(ParameterSetName='Rune',Position=0,Mandatory=$true,ValueFromPipeline=$true)][text.rune] $InputRune,
 # Indicates that only characters invalid for the current platform should be excluded by default,
 # otherwise invalid characters from any platform will be excluded by default (unless overridden).
@@ -66,6 +71,7 @@ Process
 			}
 			Character {return $InputCharacter -in $posixPortableChars}
 			Rune {return $InputRune.IsBmp ? ([char]$InputRune.Value) -in $posixPortableChars : $false}
+			Codepoint {return $Codepoint -gt [int][char]::MaxValue ? $false : ([char]$Codepoint) -in $posixPortableChars }
 		}
 	}
 	switch($PSCmdlet.ParameterSetName)
@@ -78,5 +84,6 @@ Process
 		}
 		Character {return $InputCharacter -notin $invalidFileNameChars}
 		Rune {return $InputRune.IsBmp ? ([char]$InputRune.Value) -notin $invalidFileNameChars : $true}
+		Codepoint {return $Codepoint -gt [int][char]::MaxValue ? $true : ([char]$Codepoint) -notin $invalidFileNameChars }
 	}
 }

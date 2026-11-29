@@ -3,7 +3,10 @@
 True if the input is valid in a username.
 
 .INPUTS
-System.String or System.Character to check whether the input is valid for a username.
+System.Int32 containing a Unicode codepoint value,
+System.String of Unicode characters,
+System.Char containing a Unicode Basic Multilingual Plane character, or
+System.Text.Rune containing a Unicode character.
 
 .OUTPUTS
 System.Boolean indicating the input is valid for a username.
@@ -41,10 +44,14 @@ True
 #>
 
 [CmdletBinding()][OutputType([bool])] Param(
-# A string to check for all characters' validity for usernames.
+# The numeric value of a Unicode character.
+[Parameter(ParameterSetName='Codepoint',Position=0,Mandatory=$true,ValueFromPipeline=$true)][int] $Codepoint,
+# A string of Unicode characters.
 [Parameter(ParameterSetName='String',Position=0,Mandatory=$true,ValueFromPipeline=$true)][string] $InputString,
-# A character to check as valid for username use.
+# A Unicode character (within the Basic Multilingual Plane).
 [Parameter(ParameterSetName='Character',Position=0,Mandatory=$true,ValueFromPipeline=$true)][char] $InputCharacter,
+# A rune containing a Unicode character.
+[Parameter(ParameterSetName='Rune',Position=0,Mandatory=$true,ValueFromPipeline=$true)][text.rune] $InputRune,
 # Indicates that only characters invalid for the current platform should be excluded by default,
 # otherwise invalid characters from any platform will be excluded by default (unless overridden).
 [switch] $CurrentPlatformOnly,
@@ -84,6 +91,8 @@ Process
 					$InputString -match $posixMatch
 			}
 			Character {return $InputCharacter -in $posixPortableChars}
+			Rune {return $InputRune.IsBmp ? ([char]$InputRune.Value) -in $posixPortableChars : $false }
+			Codepoint {return $Codepoint -gt [int][char]::MaxValue ? ([char]$Codepoint) -in $posixPortableChars : $false }
 		}
 	}
 	switch($PSCmdlet.ParameterSetName)
@@ -100,5 +109,7 @@ Process
 				$InputString.IndexOfAny($invalidUserNameChars) -eq -1
 		}
 		Character {return $InputCharacter -notin $invalidUserNameChars}
+		Rune {return $InputRune.IsBmp ? $InputRune -notin $invalidUserNameChars : $true}
+		Codepoint {return $Codepoint -gt [int][char]::MaxValue ? ([char]$Codepoint) -notin $invalidUserNameChars : $true}
 	}
 }

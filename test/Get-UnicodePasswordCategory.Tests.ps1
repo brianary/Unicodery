@@ -10,28 +10,43 @@ BeforeAll {
 }
 Describe 'Get-UnicodePasswordCategory' -Tag Get-UnicodePasswordCategory,Get,UnicodePasswordCategory,PasswordCategory {
 	Context 'Provides the category for a character.' {
-		It "Returns '<Result>' for '<InputCharacter>'" -TestCases @(
-			@{ InputCharacter = 'A'; Result = 'Uppercase' }
-			@{ InputCharacter = 'Z'; Result = 'Uppercase' }
-			@{ InputCharacter = 'Ⲷ'; Result = 'Uppercase' }
-			@{ InputCharacter = 'ℋ'; Result = 'Uppercase' }
-			@{ InputCharacter = 'Ⰰ'; Result = 'Uppercase' }
-			@{ InputCharacter = '0'; Result = 'Digit' }
-			@{ InputCharacter = '³'; Result = 'Digit' }
-			@{ InputCharacter = 'a'; Result = 'Lowercase' }
-			@{ InputCharacter = 'z'; Result = 'Lowercase' }
-			@{ InputCharacter = 'ⲿ'; Result = 'Lowercase' }
-			@{ InputCharacter = 'ƻ'; Result = 'Caseless' }
-			@{ InputCharacter = 'ↂ'; Result = 'Caseless' }
-			@{ InputCharacter = '%'; Result = 'Special' }
-			@{ InputCharacter = '$'; Result = 'Special' }
-			@{ InputCharacter = ' '; Result = 'Special' }
-			@{ InputCharacter = '*'; Result = 'Special' }
-			@{ InputCharacter = '_'; Result = 'Special' }
+		It "Returns '<Result>' for '<Codepoint>'" -TestCases @(
+			@{ Codepoint = 0x0041; Result = 'Uppercase' }
+			@{ Codepoint = 0x005A; Result = 'Uppercase' }
+			@{ Codepoint = 0x2CB6; Result = 'Uppercase' }
+			@{ Codepoint = 0x210B; Result = 'Uppercase' }
+			@{ Codepoint = 0x2C00; Result = 'Uppercase' }
+			@{ Codepoint = 0x0030; Result = 'Digit' }
+			@{ Codepoint = 0x00B3; Result = 'Digit' }
+			@{ Codepoint = 0x0061; Result = 'Lowercase' }
+			@{ Codepoint = 0x007A; Result = 'Lowercase' }
+			@{ Codepoint = 0x2CBF; Result = 'Lowercase' }
+			@{ Codepoint = 0x01BB; Result = 'Caseless' }
+			@{ Codepoint = 0x2182; Result = 'Caseless' }
+			@{ Codepoint = 0x0025; Result = 'Special' }
+			@{ Codepoint = 0x0024; Result = 'Special' }
+			@{ Codepoint = 0x0020; Result = 'Special' }
+			@{ Codepoint = 0x002A; Result = 'Special' }
+			@{ Codepoint = 0x005F; Result = 'Special' }
 		) {
-			Param([char]$InputCharacter,[string]$Result)
-			Get-UnicodePasswordCategory $InputCharacter |Should -BeExactly $Result -Because 'parameter should work'
-			$InputCharacter |Get-UnicodePasswordCategory |Should -BeExactly $Result -Because 'pipline should work'
+			Param([int]$Codepoint,[string]$Result)
+			Get-UnicodePasswordCategory -Codepoint $Codepoint |
+				Should -BeExactly $Result -Because 'int parameter should work'
+			$Codepoint |Get-UnicodePasswordCategory |
+				Should -BeExactly $Result -Because 'int pipline should work'
+			[text.rune] $rune = $Codepoint
+			Get-UnicodePasswordCategory -InputRune $rune |
+				Should -BeExactly $Result -Because 'rune parameter should work'
+			$rune |Get-UnicodePasswordCategory |
+				Should -BeExactly $Result -Because 'rune pipline should work'
+			if($Codepoint -le [int][char]::MaxValue)
+			{
+				[char] $char = $Codepoint
+				Get-UnicodePasswordCategory -InputCharacter $char |
+					Should -BeExactly $Result -Because 'rune parameter should work'
+				$char |Get-UnicodePasswordCategory |
+					Should -BeExactly $Result -Because 'rune pipline should work'
+			}
 		}
 	}
 	Context 'Provides the category for each character in the string.' {
@@ -41,33 +56,6 @@ Describe 'Get-UnicodePasswordCategory' -Tag Get-UnicodePasswordCategory,Get,Unic
 			Param([string]$InputString,[string[]]$Result)
 			Get-UnicodePasswordCategory -InputString $InputString |Should -BeExactly $Result -Because 'parameter should work'
 			$InputString |Get-UnicodePasswordCategory |Should -BeExactly $Result -Because 'pipline should work'
-		}
-	}
-	Context 'Provides the category for a rune.' {
-		It "Returns false for '<InputRune>'" -TestCases @(
-			@{ InputRune = [char]'A'; Result = 'Uppercase' }
-			@{ InputRune = [char]'Z'; Result = 'Uppercase' }
-			@{ InputRune = [char]'Ⲷ'; Result = 'Uppercase' }
-			@{ InputRune = [char]'ℋ'; Result = 'Uppercase' }
-			@{ InputRune = [char]'Ⰰ'; Result = 'Uppercase' }
-			@{ InputRune = [char]'0'; Result = 'Digit' }
-			@{ InputRune = [char]'³'; Result = 'Digit' }
-			@{ InputRune = [char]'a'; Result = 'Lowercase' }
-			@{ InputRune = [char]'z'; Result = 'Lowercase' }
-			@{ InputRune = [char]'ⲿ'; Result = 'Lowercase' }
-			@{ InputRune = [char]'ƻ'; Result = 'Caseless' }
-			@{ InputRune = [char]'ↂ'; Result = 'Caseless' }
-			@{ InputRune = [char]'%'; Result = 'Special' }
-			@{ InputRune = [char]'$'; Result = 'Special' }
-			@{ InputRune = [char]' '; Result = 'Special' }
-			@{ InputRune = [char]'*'; Result = 'Special' }
-			@{ InputRune = [char]'_'; Result = 'Special' }
-			@{ InputRune = [text.rune]0x1F9E9; Result = 'None' }
-			@{ InputRune = [text.rune]0x1F600; Result = 'None' }
-		) {
-			Param([text.rune]$InputRune)
-			Get-UnicodePasswordCategory -InputRune $InputRune |Should -BeExactly $Result -Because 'parameter should work'
-			$InputRune |Get-UnicodePasswordCategory |Should -BeExactly $Result -Because 'pipline should work'
 		}
 	}
 }
