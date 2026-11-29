@@ -7,7 +7,10 @@ The character classes were built after calling GetStringTypeW() from kernel32.dl
 That list was then compressed into ranges where possible.
 
 .INPUTS
-System.String or System.Character to get the password category for.
+System.Int32 containing a Unicode codepoint value,
+System.String of Unicode characters,
+System.Char containing a Unicode Basic Multilingual Plane character, or
+System.Text.Rune containing a Unicode character.
 
 .OUTPUTS
 System.String containing the password category name.
@@ -24,18 +27,21 @@ Get-UnicodePasswordCategory A
 Uppercase
 #>
 
-[CmdletBinding()][OutputType([bool])] Param(
-# A string to get the password categories of each character.
+[CmdletBinding()][OutputType([string])] Param(
+# The numeric value of a Unicode character.
+[Parameter(ParameterSetName='Codepoint',Position=0,Mandatory=$true,ValueFromPipeline=$true)][int] $Codepoint,
+# A string of Unicode characters.
 [Parameter(ParameterSetName='String',Position=0,Mandatory=$true,ValueFromPipeline=$true)][string] $InputString,
-# A character to get the password category of.
+# A Unicode character (within the Basic Multilingual Plane).
 [Parameter(ParameterSetName='Character',Position=0,Mandatory=$true,ValueFromPipeline=$true)][char] $InputCharacter,
-# A rune to check get the password category of.
+# A rune containing a Unicode character.
 [Parameter(ParameterSetName='Rune',Position=0,Mandatory=$true,ValueFromPipeline=$true)][text.rune] $InputRune
 )
 Process
 {
 	switch($PSCmdlet.ParameterSetName)
 	{
+		Codepoint {return $Codepoint -gt [int][char]::MaxValue ? 'None' : (Get-UnicodePasswordCategory -InputCharacter ([char]$Codepoint))}
 		Rune {return $InputRune.IsBmp ? (Get-UnicodePasswordCategory -InputCharacter $InputRune.Value) : 'None'}
 		String {return [char[]]$InputString |Get-UnicodePasswordCategory}
 		Character

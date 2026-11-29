@@ -10,19 +10,21 @@ BeforeAll {
 }
 Describe 'Test-UnicodeIsAlphanumeric' -Tag Test-UnicodeIsAlphanumeric,Test,UnicodeIsAlphanumeric,IsAlphanumeric {
 	Context 'True if the character matches the regular expression \w.' {
-		It "Returns false for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0..0xFF) |Where-Object {$_ -match '\W' -or "$_" -eq '_'} |ForEach-Object {@{ InputCharacter = $_ }}
+		It "Returns '<Result>' for codepoint '<Codepoint>'" -TestCases @(
+			0..0x1FF |ForEach-Object {@{ Codepoint = $_; Result = ([text.rune]$_) -match '\w' -and $_ -ne 0x5F }}
 		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsAlphanumeric $InputCharacter |Should -BeFalse -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsAlphanumeric |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0..0xFF) |Where-Object {$_ -match '\w' -and "$_" -ne '_'} |ForEach-Object {@{ InputCharacter = $_ }}
-		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsAlphanumeric $InputCharacter |Should -BeTrue -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsAlphanumeric |Should -BeTrue -Because 'pipline should work'
+			Param([int]$Codepoint,[bool]$Result)
+			Test-UnicodeIsAlphanumeric -Codepoint $Codepoint |Should -BeExactly $Result -Because 'int parameter should work'
+			$Codepoint |Test-UnicodeIsAlphanumeric |Should -BeExactly $Result -Because 'int pipeline should work'
+			[text.rune] $rune = $Codepoint
+			Test-UnicodeIsAlphanumeric -InputRune $rune |Should -BeExactly $Result -Because 'rune parameter should work'
+			$rune |Test-UnicodeIsAlphanumeric |Should -BeExactly $Result -Because 'rune pipeline should work'
+			if($Codepoint -le [char]::MaxValue)
+			{
+				[char] $char = $Codepoint
+				Test-UnicodeIsAlphanumeric -InputCharacter $char |Should -BeExactly $Result -Because 'char parameter should work'
+				$char |Test-UnicodeIsAlphanumeric |Should -BeExactly $Result -Because 'char pipeline should work'
+			}
 		}
 	}
 	Context 'True if the entire string matches the regular expression \w.' {
@@ -42,22 +44,6 @@ Describe 'Test-UnicodeIsAlphanumeric' -Tag Test-UnicodeIsAlphanumeric,Test,Unico
 			Param([string]$InputString)
 			Test-UnicodeIsAlphanumeric -InputString $InputString |Should -BeTrue -Because 'parameter should work'
 			$InputString |Test-UnicodeIsAlphanumeric |Should -BeTrue -Because 'pipline should work'
-		}
-	}
-	Context 'True if the rune matches the regular expression \w.' {
-		It "Returns false for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0..0xFFF) |Where-Object {$_ -match '\W' -or "$_" -eq '_'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsAlphanumeric -InputRune $InputRune |Should -BeFalse -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsAlphanumeric |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0..0xFFF) |Where-Object {$_ -match '\w' -and "$_" -ne '_'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsAlphanumeric -InputRune $InputRune |Should -BeTrue -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsAlphanumeric |Should -BeTrue -Because 'pipline should work'
 		}
 	}
 }

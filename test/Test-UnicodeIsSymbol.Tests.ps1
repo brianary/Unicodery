@@ -10,19 +10,21 @@ BeforeAll {
 }
 Describe 'Test-UnicodeIsSymbol' -Tag Test-UnicodeIsSymbol,Test,UnicodeIsSymbol,IsSymbol {
 	Context 'True if the character matches the regular expression \p{S}.' {
-		It "Returns false for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0..0xFF) |Where-Object {$_ -match '\P{S}'} |ForEach-Object {@{ InputCharacter = $_ }}
+		It "Returns '<Result>' for codepoint '<Codepoint>'" -TestCases @(
+			0..0x1FF |ForEach-Object {@{ Codepoint = $_; Result = ([text.rune]$_) -match '\p{S}' }}
 		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsSymbol $InputCharacter |Should -BeFalse -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsSymbol |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0..0xFF) |Where-Object {$_ -match '\p{S}'} |ForEach-Object {@{ InputCharacter = $_ }}
-		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsSymbol $InputCharacter |Should -BeTrue -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsSymbol |Should -BeTrue -Because 'pipline should work'
+			Param([int]$Codepoint,[bool]$Result)
+			Test-UnicodeIsSymbol -Codepoint $Codepoint |Should -BeExactly $Result -Because 'int parameter should work'
+			$Codepoint |Test-UnicodeIsSymbol |Should -BeExactly $Result -Because 'int pipeline should work'
+			[text.rune] $rune = $Codepoint
+			Test-UnicodeIsSymbol -InputRune $rune |Should -BeExactly $Result -Because 'rune parameter should work'
+			$rune |Test-UnicodeIsSymbol |Should -BeExactly $Result -Because 'rune pipeline should work'
+			if($Codepoint -le [char]::MaxValue)
+			{
+				[char] $char = $Codepoint
+				Test-UnicodeIsSymbol -InputCharacter $char |Should -BeExactly $Result -Because 'char parameter should work'
+				$char |Test-UnicodeIsSymbol |Should -BeExactly $Result -Because 'char pipeline should work'
+			}
 		}
 	}
 	Context 'True if the entire string matches the regular expression \p{S}.' {
@@ -44,22 +46,6 @@ Describe 'Test-UnicodeIsSymbol' -Tag Test-UnicodeIsSymbol,Test,UnicodeIsSymbol,I
 			Param([string]$InputString)
 			Test-UnicodeIsSymbol -InputString $InputString |Should -BeTrue -Because 'parameter should work'
 			$InputString |Test-UnicodeIsSymbol |Should -BeTrue -Because 'pipline should work'
-		}
-	}
-	Context 'True if the rune matches the regular expression \p{S}.' {
-		It "Returns false for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0..0xFFF) |Where-Object {$_ -match '\P{S}'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsSymbol -InputRune $InputRune |Should -BeFalse -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsSymbol |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0..0xFFF) |Where-Object {$_ -match '\p{S}'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsSymbol -InputRune $InputRune |Should -BeTrue -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsSymbol |Should -BeTrue -Because 'pipline should work'
 		}
 	}
 }

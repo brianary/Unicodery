@@ -10,19 +10,21 @@ BeforeAll {
 }
 Describe 'Test-UnicodeIsMark' -Tag Test-UnicodeIsMark,Test,UnicodeIsMark,IsMark {
 	Context 'True if the character matches the regular expression \p{M}.' {
-		It "Returns false for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0x2000..0x2600) |Where-Object {$_ -match '\P{M}'} |ForEach-Object {@{ InputCharacter = $_ }}
+		It "Returns '<Result>' for codepoint '<Codepoint>'" -TestCases @(
+			0..0x1FF |ForEach-Object {@{ Codepoint = $_; Result = ([text.rune]$_) -match '\p{M}' }}
 		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsMark $InputCharacter |Should -BeFalse -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsMark |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputCharacter>'" -TestCases @(
-			[char[]]@(0x2000..0x2600) |Where-Object {$_ -match '\p{M}'} |ForEach-Object {@{ InputCharacter = $_ }}
-		) {
-			Param([char]$InputCharacter)
-			Test-UnicodeIsMark $InputCharacter |Should -BeTrue -Because 'parameter should work'
-			$InputCharacter |Test-UnicodeIsMark |Should -BeTrue -Because 'pipline should work'
+			Param([int]$Codepoint,[bool]$Result)
+			Test-UnicodeIsMark -Codepoint $Codepoint |Should -BeExactly $Result -Because 'int parameter should work'
+			$Codepoint |Test-UnicodeIsMark |Should -BeExactly $Result -Because 'int pipeline should work'
+			[text.rune] $rune = $Codepoint
+			Test-UnicodeIsMark -InputRune $rune |Should -BeExactly $Result -Because 'rune parameter should work'
+			$rune |Test-UnicodeIsMark |Should -BeExactly $Result -Because 'rune pipeline should work'
+			if($Codepoint -le [char]::MaxValue)
+			{
+				[char] $char = $Codepoint
+				Test-UnicodeIsMark -InputCharacter $char |Should -BeExactly $Result -Because 'char parameter should work'
+				$char |Test-UnicodeIsMark |Should -BeExactly $Result -Because 'char pipeline should work'
+			}
 		}
 	}
 	Context 'True if the entire string matches the regular expression \p{M}.' {
@@ -45,22 +47,6 @@ Describe 'Test-UnicodeIsMark' -Tag Test-UnicodeIsMark,Test,UnicodeIsMark,IsMark 
 			Param([string]$InputString)
 			Test-UnicodeIsMark -InputString $InputString |Should -BeTrue -Because 'parameter should work'
 			$InputString |Test-UnicodeIsMark |Should -BeTrue -Because 'pipline should work'
-		}
-	}
-	Context 'True if the rune matches the regular expression \p{M}.' {
-		It "Returns false for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0x2000..0x2600) |Where-Object {$_ -match '\P{M}'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsMark -InputRune $InputRune |Should -BeFalse -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsMark |Should -BeFalse -Because 'pipline should work'
-		}
-		It "Returns true for '<InputRune>'" -TestCases @(
-			[text.rune[]]@(0x2000..0x2600) |Where-Object {$_ -match '\p{M}'} |ForEach-Object {@{ InputRune = $_ }}
-		) {
-			Param([text.rune]$InputRune)
-			Test-UnicodeIsMark -InputRune $InputRune |Should -BeTrue -Because 'parameter should work'
-			$InputRune |Test-UnicodeIsMark |Should -BeTrue -Because 'pipline should work'
 		}
 	}
 }

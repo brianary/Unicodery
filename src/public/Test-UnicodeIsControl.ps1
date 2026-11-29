@@ -3,7 +3,10 @@
 True if the input is control content.
 
 .INPUTS
-System.String or System.Character to check whether the input is control content.
+System.Int32 containing a Unicode codepoint value,
+System.String of Unicode characters,
+System.Char containing a Unicode Basic Multilingual Plane character, or
+System.Text.Rune containing a Unicode character.
 
 .OUTPUTS
 System.Boolean indicating the input is control content.
@@ -21,19 +24,22 @@ False
 #>
 
 [CmdletBinding()][OutputType([bool])] Param(
-# A string to test as being fully control content.
+# The numeric value of a Unicode character.
+[Parameter(ParameterSetName='Codepoint',Position=0,Mandatory=$true,ValueFromPipeline=$true)][int] $Codepoint,
+# A string of Unicode characters.
 [Parameter(ParameterSetName='String',Position=0,Mandatory=$true,ValueFromPipeline=$true)][string] $InputString,
-# A character to check as being control content.
+# A Unicode character (within the Basic Multilingual Plane).
 [Parameter(ParameterSetName='Character',Position=0,Mandatory=$true,ValueFromPipeline=$true)][char] $InputCharacter,
-# A rune to check as being control content.
+# A rune containing a Unicode character.
 [Parameter(ParameterSetName='Rune',Position=0,Mandatory=$true,ValueFromPipeline=$true)][text.rune] $InputRune
 )
 Process
 {
 	switch($PSCmdlet.ParameterSetName)
 	{
+		Codepoint {return $Codepoint -gt [int][char]::MaxValue ? $false : [char]::IsControl($Codepoint)}
 		Character {return [char]::IsControl($InputCharacter)}
-		String {return $InputString -match '\A\p{C}+\z'}
-		Rune {return $InputRune -match '\p{C}'}
+		String {return $InputString -match '\A\p{Cc}+\z'}
+		Rune {return [text.rune]::IsControl($InputRune)}
 	}
 }

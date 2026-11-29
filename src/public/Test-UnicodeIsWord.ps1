@@ -3,7 +3,10 @@
 True if the input is alphanumeric or underscore.
 
 .INPUTS
-System.String or System.Character to check whether the input is alphanumeric or underscore.
+System.Int32 containing a Unicode codepoint value,
+System.String of Unicode characters,
+System.Char containing a Unicode Basic Multilingual Plane character, or
+System.Text.Rune containing a Unicode character.
 
 .OUTPUTS
 System.Boolean indicating the input is alphanumeric or underscore.
@@ -21,11 +24,13 @@ True
 #>
 
 [CmdletBinding()][OutputType([bool])] Param(
-# A string to test as being fully alphanumeric (including underscore).
+# The numeric value of a Unicode character.
+[Parameter(ParameterSetName='Codepoint',Position=0,Mandatory=$true,ValueFromPipeline=$true)][int] $Codepoint,
+# A string of Unicode characters.
 [Parameter(ParameterSetName='String',Position=0,Mandatory=$true,ValueFromPipeline=$true)][string] $InputString,
-# A character to check as being alphanumeric (including underscore).
+# A Unicode character (within the Basic Multilingual Plane).
 [Parameter(ParameterSetName='Character',Position=0,Mandatory=$true,ValueFromPipeline=$true)][char] $InputCharacter,
-# A rune to check as being alphanumeric (including underscore).
+# A rune containing a Unicode character.
 [Parameter(ParameterSetName='Rune',Position=0,Mandatory=$true,ValueFromPipeline=$true)][text.rune] $InputRune
 )
 Process
@@ -35,5 +40,6 @@ Process
 		Character {return $InputCharacter -match '\w'}
 		String {return $InputString -match '\A\w+\z'}
 		Rune {return $InputRune -match '\w'}
+		Codepoint {return ([text.rune]$Codepoint) -match '\w'}
 	}
 }
